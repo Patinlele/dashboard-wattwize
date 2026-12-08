@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WattWize — Monitoring Listrik &amp; Kontrol IoT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* =========================================================
+       FRUTIGER AERO DESIGN TOKENS (Vista / Windows 7 / Wii Era)
+       ========================================================= */
+    :root {
+      --aero-ink: #0f2c3f;
+      --aero-ink-soft: #2e546b;
+      --aero-glass-top: rgba(255, 255, 255, 0.78);
+      --aero-glass-mid: rgba(235, 248, 255, 0.62);
+      --aero-glass-bot: rgba(214, 240, 250, 0.56);
+      --aero-border-dark: rgba(16, 62, 92, 0.34);
+      --aero-highlight: rgba(255, 255, 255, 0.92);
+      --aero-blue: #1a88d8;
+      --aero-cyan: #24b8e6;
+      --aero-green: #4db828;
+      --aero-lime: #7de03b;
+      --aero-amber: #f09a1a;
+      --aero-red: #d93829;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      color: var(--aero-ink);
+      font-family: "Segoe UI", "Frutiger", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      background: #7bc8f6;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Scenic layered background container */
+    .aero-scenery {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Floating translucent water bubbles */
+    .aero-bubble {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 28%,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(255, 255, 255, 0.35) 26%,
+        rgba(170, 234, 255, 0.16) 64%,
+        rgba(255, 255, 255, 0.55) 100%);
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.95),
+        inset -2px -3px 6px rgba(24, 128, 178, 0.22),
+        0 2px 10px rgba(20, 110, 160, 0.12);
+      animation: aeroFloat 16s ease-in-out infinite;
+    }
+
+    @keyframes aeroFloat {
+      0%, 100% { transform: translateY(0px) translateX(0px); }
+      50% { transform: translateY(-16px) translateX(8px); }
+    }
+
+    /* Main Aero window frame */
+    .aero-window {
+      position: relative;
+      border-radius: 18px;
+      background: linear-gradient(180deg,
+        rgba(246, 252, 255, 0.64) 0%,
+        rgba(222, 243, 252, 0.48) 55%,
+        rgba(210, 238, 248, 0.54) 100%);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border: 1px solid rgba(14, 58, 88, 0.42);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.48),
+        0 20px 50px rgba(10, 52, 82, 0.28),
+        0 4px 14px rgba(10, 52, 82, 0.14);
+    }
+
+    /* Aero Glass card: dark outer hairline + 1px white inner highlight */
+    .aero-panel {
+      position: relative;
+      border-radius: 14px;
+      background: linear-gradient(180deg,
+        var(--aero-glass-top) 0%,
+        var(--aero-glass-mid) 48%,
+        var(--aero-glass-bot) 100%);
+      backdrop-filter: blur(12px) saturate(135%);
+      -webkit-backdrop-filter: blur(12px) saturate(135%);
+      border: 1px solid var(--aero-border-dark);
+      box-shadow:
+        inset 0 1px 0 var(--aero-highlight),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+        0 6px 18px rgba(14, 66, 98, 0.12);
+      overflow: hidden;
+    }
+
+    /* Curved specular reflection band along top edge */
+    .aero-gloss-bar {
+      position: relative;
+      overflow: hidden;
+    }
+    .aero-gloss-bar::before {
+      content: "";
+      position: absolute;
+      left: -8%;
+      right: -8%;
+      top: -2px;
+      height: 54%;
+      border-radius: 0 0 55% 55% / 0 0 100% 100%;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(255, 255, 255, 0.24) 72%,
+        rgba(255, 255, 255, 0.0) 100%);
+      pointer-events: none;
+    }
+
+    /* Tactile gel / pill buttons */
+    .aero-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(18, 66, 98, 0.36);
+      background: linear-gradient(180deg,
+        #ffffff 0%,
+        #e5f4fc 50%,
+        #cce8f7 52%,
+        #eaf7fd 100%);
+      color: var(--aero-ink);
+      font-weight: 600;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -1px 2px rgba(24, 96, 138, 0.16),
+        0 2px 5px rgba(14, 62, 92, 0.14);
+      transition: transform 90ms ease, box-shadow 120ms ease, filter 120ms ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .aero-pill:hover {
+      filter: brightness(1.03);
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 0 0 2px rgba(56, 182, 240, 0.26),
+        0 3px 8px rgba(14, 62, 92, 0.18);
+    }
+    .aero-pill:active {
+      transform: translateY(1px) scale(0.99);
+      box-shadow:
+        inset 0 2px 4px rgba(14, 62, 92, 0.24),
+        0 1px 2px rgba(14, 62, 92, 0.12);
+    }
+
+    .aero-pill-blue,
+    .aero-pill.is-active {
+      border-color: rgba(12, 78, 132, 0.65);
+      background: linear-gradient(180deg,
+        #8fd8ff 0%,
+        #32a4ea 49%,
+        #1482cf 51%,
+        #44b9f5 100%);
+      color: #ffffff;
+      text-shadow: 0 -1px 0 rgba(9, 54, 92, 0.45);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1px 2px rgba(8, 52, 90, 0.35),
+        0 2px 7px rgba(18, 112, 178, 0.32);
+    }
+
+    .aero-pill-green {
+      border-color: rgba(34, 102, 16, 0.65);
+      background: linear-gradient(180deg,
+        #c8f78b 0%,
+        #6ed130 49%,
+        #47ad18 51%,
+        #7ee041 100%);
+      color: #ffffff;
+      text-shadow: 0 -1px 0 rgba(24, 78, 10, 0.5);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1px 2px rgba(24, 78, 10, 0.3),
+        0 2px 7px rgba(56, 148, 22, 0.3);
+    }
+
+    .aero-pill-danger {
+      border-color: rgba(138, 28, 20, 0.65);
+      background: linear-gradient(180deg,
+        #ffb3a8 0%,
+        #e65343 49%,
+        #c72f20 51%,
+        #eb6b5c 100%);
+      color: #ffffff;
+      text-shadow: 0 -1px 0 rgba(102, 16, 10, 0.48);
+    }
+
+    /* Glossy LED indicator orbs */
+    .led-orb {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+      border: 1px solid rgba(15, 50, 72, 0.38);
+      position: relative;
+    }
+    .led-orb::after {
+      content: "";
+      position: absolute;
+      top: 1.5px;
+      left: 2px;
+      width: 5px;
+      height: 3.5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+    .led-green {
+      background: radial-gradient(circle at 50% 65%, #8ef748, #3fa817 72%, #246b0b);
+      box-shadow: 0 0 8px rgba(84, 212, 34, 0.72);
+    }
+    .led-blue {
+      background: radial-gradient(circle at 50% 65%, #8ce2ff, #1b8ce0 72%, #0e528a);
+      box-shadow: 0 0 8px rgba(38, 168, 240, 0.7);
+    }
+    .led-amber {
+      background: radial-gradient(circle at 50% 65%, #ffe27a, #eb9114 72%, #995804);
+      box-shadow: 0 0 8px rgba(245, 162, 28, 0.75);
+    }
+    .led-off {
+      background: radial-gradient(circle at 50% 65%, #eef4f7, #b7c8d4 74%, #8298a8);
+      box-shadow: none;
+    }
+
+    /* Tactile Aero rocker switch */
+    .aero-switch {
+      position: relative;
+      width: 50px;
+      height: 26px;
+      border-radius: 9999px;
+      border: 1px solid rgba(16, 62, 92, 0.42);
+      background: linear-gradient(180deg, #b8ccd9 0%, #dce8f0 55%, #eef5f9 100%);
+      box-shadow: inset 0 2px 4px rgba(15, 52, 78, 0.25), 0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: background 160ms ease, border-color 160ms ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .aero-switch.is-on {
+      border-color: rgba(14, 84, 138, 0.65);
+      background: linear-gradient(180deg, #1b84cf 0%, #44b7f5 62%, #7fd6ff 100%);
+    }
+    .aero-switch.is-eco.is-on {
+      border-color: rgba(36, 108, 16, 0.65);
+      background: linear-gradient(180deg, #43a616 0%, #74d936 62%, #b2f578 100%);
+    }
+    .aero-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      border: 1px solid rgba(18, 62, 90, 0.35);
+      background: linear-gradient(180deg, #ffffff 0%, #e4f1f8 55%, #ffffff 100%);
+      box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(10, 44, 68, 0.32);
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .aero-switch.is-on .aero-switch-thumb {
+      transform: translateX(24px);
+    }
+
+    /* Aqua range slider */
+    input[type="range"].aero-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 9999px;
+      border: 1px solid rgba(16, 66, 98, 0.38);
+      background: linear-gradient(180deg, #b8d8e8 0%, #e4f4fc 65%, #f5fbff 100%);
+      box-shadow: inset 0 1px 3px rgba(15, 58, 88, 0.25);
+      outline: none;
+    }
+    input[type="range"].aero-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      border: 1px solid rgba(14, 72, 118, 0.6);
+      background: linear-gradient(180deg, #ffffff 0%, #8cd9ff 48%, #2a9ce6 52%, #72ceff 100%);
+      box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(14, 62, 96, 0.3);
+      cursor: pointer;
+    }
+    input[type="range"].aero-range::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      border: 1px solid rgba(14, 72, 118, 0.6);
+      background: linear-gradient(180deg, #ffffff 0%, #8cd9ff 48%, #2a9ce6 52%, #72ceff 100%);
+      box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(14, 62, 96, 0.3);
+      cursor: pointer;
+    }
+
+    /* Glossy Aqua progress bar */
+    .aero-meter-track {
+      height: 16px;
+      border-radius: 9999px;
+      border: 1px solid rgba(16, 62, 92, 0.4);
+      background: linear-gradient(180deg, #c6dae6 0%, #e8f3f8 55%, #f6fbfe 100%);
+      box-shadow: inset 0 2px 4px rgba(14, 58, 88, 0.22);
+      overflow: hidden;
+      padding: 1px;
+    }
+    .aero-meter-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(180deg,
+        #d4ff96 0%,
+        #75db35 48%,
+        #44ad15 51%,
+        #84eb44 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 8px rgba(88, 206, 36, 0.45);
+      transition: width 260ms ease;
+    }
+
+    .aero-input {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(16, 64, 96, 0.38);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: inset 0 1px 3px rgba(15, 58, 88, 0.16);
+      padding: 0.5rem 0.75rem;
+      color: var(--aero-ink);
+      outline: none;
+    }
+    .aero-input:focus {
+      border-color: #1a88d8;
+      box-shadow: inset 0 1px 2px rgba(15, 58, 88, 0.12), 0 0 0 3px rgba(42, 174, 240, 0.25);
+    }
+
+    /* Smooth gauge needle transition */
+    #gaugeNeedleGroup {
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 120px 116px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Layered Frutiger Aero sky, clouds, sun bokeh, rolling green hills & bubbles -->
+  <div class="aero-scenery" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2e9ce6" />
+          <stop offset="46%" stop-color="#7fd3fa" />
+          <stop offset="76%" stop-color="#d8f5ff" />
+          <stop offset="100%" stop-color="#c6f0b8" />
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="76%" cy="18%" r="38%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+          <stop offset="28%" stop-color="#e3fbff" stop-opacity="0.52" />
+          <stop offset="100%" stop-color="#7fd3fa" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8ae24d" />
+          <stop offset="100%" stop-color="#3fa322" />
+        </linearGradient>
+        <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a6f25c" />
+          <stop offset="45%" stop-color="#5cc425" />
+          <stop offset="100%" stop-color="#2c8418" />
+        </linearGradient>
+        <linearGradient id="waterRibbon" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#37c2f0" stop-opacity="0.22" />
+          <stop offset="50%" stop-color="#ffffff" stop-opacity="0.55" />
+          <stop offset="100%" stop-color="#58e09b" stop-opacity="0.22" />
+        </linearGradient>
+        <filter id="softBlur" x="-15%" y="-15%" width="130%" height="130%">
+          <feGaussianBlur stdDeviation="16" />
+        </filter>
+      </defs>
+
+      <rect width="1440" height="900" fill="url(#skyGrad)" />
+      <rect width="1440" height="900" fill="url(#sunGlow)" />
+
+      <!-- Soft sunlit clouds -->
+      <g fill="#ffffff" opacity="0.72" filter="url(#softBlur)">
+        <ellipse cx="230" cy="175" rx="175" ry="44" />
+        <ellipse cx="340" cy="155" rx="120" ry="38" />
+        <ellipse cx="980" cy="145" rx="190" ry="42" />
+        <ellipse cx="1140" cy="172" rx="135" ry="34" />
+      </g>
+
+      <!-- Subtle bokeh rings -->
+      <circle cx="1090" cy="210" r="68" fill="#ffffff" opacity="0.16" />
+      <circle cx="960" cy="295" r="42" fill="#d8fbff" opacity="0.22" />
+      <circle cx="1220" cy="340" r="52" fill="#eaffd8" opacity="0.18" />
+      <circle cx="290" cy="330" r="46" fill="#ffffff" opacity="0.18" />
+
+      <!-- Rolling fresh green hills -->
+      <path d="M-40,650 C260,545 560,695 920,605 C1150,548 1310,590 1480,555 L1480,920 L-40,920 Z" fill="url(#hillBack)" opacity="0.92" />
+      <path d="M-40,715 C320,625 650,750 1050,655 C1240,610 1370,645 1480,625 L1480,920 L-40,920 Z" fill="url(#hillFront)" />
+      <path d="M-40,700 C340,600 720,765 1480,590 L1480,628 C730,795 340,645 -40,735 Z" fill="url(#waterRibbon)" />
+    </svg>
+
+    <div class="aero-bubble" style="width:54px;height:54px;left:5%;top:18%;animation-delay:0s;"></div>
+    <div class="aero-bubble" style="width:28px;height:28px;left:12%;top:64%;animation-delay:2.5s;"></div>
+    <div class="aero-bubble" style="width:66px;height:66px;right:6%;top:26%;animation-delay:4s;"></div>
+    <div class="aero-bubble" style="width:36px;height:36px;right:14%;bottom:16%;animation-delay:1.5s;"></div>
+  </div>
+
+  <!-- Main application shell -->
+  <div class="relative z-10 w-full max-w-[1380px] mx-auto px-2.5 sm:px-5 py-3 sm:py-5">
+    <div class="aero-window p-2.5 sm:p-4">
+
+      <!-- Top Vista/7-style Aero navigation bar -->
+      <header class="aero-panel aero-gloss-bar px-3 sm:px-4 py-2.5 mb-3.5">
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+          <!-- Brand: custom glossy leaf + lightning SVG -->
+          <div class="flex items-center gap-2.5">
+            <svg width="38" height="38" viewBox="0 0 44 44" aria-hidden="true" class="shrink-0">
+              <defs>
+                <linearGradient id="wwLeaf" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#b8ff6b" />
+                  <stop offset="50%" stop-color="#58c722" />
+                  <stop offset="100%" stop-color="#2a8712" />
+                </linearGradient>
+                <linearGradient id="wwBolt" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#8fe5ff" />
+                </linearGradient>
+              </defs>
+              <circle cx="22" cy="22" r="20" fill="#e8f9ff" stroke="#18608f" stroke-width="1.5" />
+              <path d="M11 28 C11 15, 22 9, 34 10 C34 23, 27 33, 15 33 C12.5 33, 11 31, 11 28 Z" fill="url(#wwLeaf)" stroke="#246e10" stroke-width="1.3" />
+              <path d="M14 18 C19 13, 26 12, 31 12.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+              <path d="M24 13 L17.5 23 H22.5 L20 31 L28 20 H23 Z" fill="url(#wwBolt)" stroke="#135d8c" stroke-width="1.1" stroke-linejoin="round" />
+            </svg>
+            <div>
+              <div class="text-xl sm:text-2xl font-extrabold tracking-tight leading-none" style="color:#1b7ec2;">
+                watt<span style="color:#43a81c;">wize</span>
+              </div>
+              <div class="text-[11px] font-medium text-[#2e546b]">Monitoring Listrik &amp; IoT Rumah</div>
+            </div>
+          </div>
+
+          <!-- Primary view tabs -->
+          <nav class="flex flex-wrap items-center gap-1.5" aria-label="Navigasi utama">
+            <button type="button" class="aero-pill px-3.5 py-2 text-xs sm:text-sm is-active" data-tab="dashboard">Dashboard</button>
+            <button type="button" class="aero-pill px-3.5 py-2 text-xs sm:text-sm" data-tab="devices">Perangkat IoT</button>
+            <button type="button" class="aero-pill px-3.5 py-2 text-xs sm:text-sm" data-tab="remote">Kontrol Remote</button>
+            <button type="button" class="aero-pill px-3.5 py-2 text-xs sm:text-sm" data-tab="savings">Hemat Energi</button>
+            <button type="button" class="aero-pill px-3.5 py-2 text-xs sm:text-sm" data-tab="analytics">Analitik</button>
+          </nav>
+
+          <!-- Live status pill -->
+          <div class="flex items-center gap-2">
+            <div class="aero-panel px-3 py-1.5 flex items-center gap-2 text-xs font-semibold">
+              <span id="statusLed" class="led-orb led-green"></span>
+              <span id="statusText" class="tabular-nums">Online · Aman</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Inline notification banner (never alert/confirm) -->
+      <div id="toastBanner" class="hidden aero-panel px-3.5 py-2 mb-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="led-orb led-blue"></span>
+          <span id="toastMessage"></span>
+        </div>
+        <button type="button" id="toastClose" class="aero-pill px-2.5 py-1 text-xs">Tutup</button>
+      </div>
+
+      <!-- Body grid: sidebar + active view -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+
+        <!-- Sidebar: Kontrol Cepat -->
+        <aside class="lg:col-span-3 space-y-3">
+          <section class="aero-panel p-3.5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold tracking-tight">Kontrol Cepat</h2>
+              <span class="text-[11px] font-semibold text-[#2e546b] tabular-nums" id="sidebarActiveCount">0/0 aktif</span>
+            </div>
+
+            <div class="space-y-2.5">
+              <!-- Global Eco-Mode -->
+              <div class="aero-panel p-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true" class="shrink-0">
+                    <path d="M5 20 C5 10, 14 5, 24 6 C24 16, 18 23, 9 23 C6.5 23, 5 21.8, 5 20 Z" fill="#63cf27" stroke="#246e10" stroke-width="1.4" />
+                    <path d="M9 19 C13 15, 17 12, 21 10" fill="none" stroke="#e9ffd2" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Eco-Mode Global</div>
+                    <div class="text-[11px] text-[#2e546b]">Pangkas beban ~18%</div>
+                  </div>
+                </div>
+                <button type="button" id="ecoModeToggle" class="aero-switch is-eco" role="switch" aria-checked="false" aria-label="Eco-Mode Global">
+                  <span class="aero-switch-thumb"></span>
+                </button>
+              </div>
+
+              <!-- Jadwal Otomatis -->
+              <div class="aero-panel p-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true" class="shrink-0">
+                    <rect x="4" y="5" width="20" height="19" rx="4" fill="#eef9ff" stroke="#18608f" stroke-width="1.4" />
+                    <rect x="4" y="5" width="20" height="6" rx="3" fill="#2c9fe8" />
+                    <circle cx="10" cy="16" r="2" fill="#4db828" />
+                    <circle cx="18" cy="16" r="2" fill="#1a88d8" />
+                  </svg>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Jadwal Otomatis</div>
+                    <div class="text-[11px] text-[#2e546b]">Hemat 22:00–05:00</div>
+                  </div>
+                </div>
+                <button type="button" id="scheduleToggle" class="aero-switch" role="switch" aria-checked="true" aria-label="Jadwal Otomatis">
+                  <span class="aero-switch-thumb"></span>
+                </button>
+              </div>
+
+              <!-- Notifikasi Puncak Beban -->
+              <div class="aero-panel p-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true" class="shrink-0">
+                    <path d="M14 4 C10 4, 8 7, 8 11 V17 L5.5 20 H22.5 L20 17 V11 C20 7, 18 4, 14 4 Z" fill="#ffd25e" stroke="#8f5608" stroke-width="1.4" />
+                    <circle cx="14" cy="22" r="2.2" fill="#b86e0c" />
+                  </svg>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Notifikasi Puncak</div>
+                    <div class="text-[11px] text-[#2e546b]">Batas &gt;85% daya VA</div>
+                  </div>
+                </div>
+                <button type="button" id="peakAlertToggle" class="aero-switch" role="switch" aria-checked="true" aria-label="Notifikasi Puncak Beban">
+                  <span class="aero-switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Action pills -->
+            <div class="mt-3 pt-3 border-t border-[#144c70]/15 flex flex-col gap-2">
+              <button type="button" id="openAddModalBtn" class="aero-pill aero-pill-green w-full py-2.5 px-3 text-xs sm:text-sm">
+                + Tambah Perangkat IoT
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="toggleLiveBtn" class="aero-pill py-2 px-2.5 text-xs">Pause Live</button>
+                <button type="button" id="resetDemoBtn" class="aero-pill py-2 px-2.5 text-xs">Reset Demo</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Batas Daya VA rumah -->
+          <section class="aero-panel p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold">Batas Daya PLN</span>
+              <span id="vaUsageLabel" class="text-xs font-bold tabular-nums text-[#18608f]">0 / 2200 VA</span>
+            </div>
+            <div class="aero-meter-track mb-2.5">
+              <div id="vaMeterFill" class="aero-meter-fill" style="width: 35%;"></div>
+            </div>
+            <label for="vaLimitSelect" class="block text-[11px] font-semibold text-[#2e546b] mb-1">Golongan Daya Rumah</label>
+            <select id="vaLimitSelect" class="aero-input text-xs font-semibold tabular-nums">
+              <option value="1300">1300 VA (R-1/TR)</option>
+              <option value="2200">2200 VA (R-1/TR)</option>
+              <option value="3500">3500 VA (R-2/TR)</option>
+              <option value="5500">5500 VA (R-2/TR)</option>
+            </select>
+            <p class="mt-2 text-[11px] text-[#2e546b] tabular-nums">
+              Tarif acuan: <strong>Rp 1.444,70 / kWh</strong>
+            </p>
+          </section>
+        </aside>
+
+        <!-- Main content area -->
+        <main class="lg:col-span-9 space-y-3.5">
+
+          <!-- VIEW: DASHBOARD -->
+          <section id="view-dashboard" class="space-y-3.5">
+            <!-- Top 4 KPI cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+
+              <!-- Analog Gauge SVG -->
+              <article class="aero-panel p-3.5 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-1">
+                  <h2 class="text-xs font-bold">Konsumsi Real-Time</h2>
+                  <span id="loadBadge" class="aero-pill aero-pill-green px-2 py-0.5 text-[10px]">Normal</span>
+                </div>
+                <svg viewBox="0 0 240 138" class="w-full max-w-[220px] h-auto" aria-label="Meteran analog beban listrik">
+                  <defs>
+                    <linearGradient id="gaugeArc" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#22a5ec" />
+                      <stop offset="55%" stop-color="#68d632" />
+                      <stop offset="82%" stop-color="#f2a51a" />
+                      <stop offset="100%" stop-color="#df3b2c" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Outer metallic bezel -->
+                  <path d="M26 116 A94 94 0 0 1 214 116" fill="#f3fbff" stroke="#1d6591" stroke-width="3" />
+                  <path d="M38 116 A82 82 0 0 1 202 116" fill="none" stroke="url(#gaugeArc)" stroke-width="14" stroke-linecap="round" />
+                  <path d="M48 116 A72 72 0 0 1 192 116" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7" />
+                  <!-- Scale labels -->
+                  <text x="34" y="131" font-size="10" fill="#2e546b" font-weight="700">0</text>
+                  <text x="112" y="25" font-size="10" fill="#2e546b" font-weight="700">2.5</text>
+                  <text x="195" y="131" font-size="10" fill="#2e546b" font-weight="700">5 kW</text>
+                  <!-- Animated needle -->
+                  <g id="gaugeNeedleGroup">
+                    <polygon points="116,116 124,116 120,38" fill="#46b51e" stroke="#1e5e0a" stroke-width="1.2" />
+                  </g>
+                  <circle cx="120" cy="116" r="10" fill="#d9eef8" stroke="#18608f" stroke-width="2" />
+                  <circle cx="118" cy="114" r="3" fill="#ffffff" />
+                </svg>
+                <div class="text-2xl font-extrabold tabular-nums leading-tight" id="liveKwValue">0.00 kW</div>
+                <div class="text-[11px] text-[#2e546b] tabular-nums" id="liveWattSub">0 W beban aktif</div>
+              </article>
+
+              <!-- Quick IoT switches -->
+              <article class="aero-panel p-3.5">
+                <div class="flex items-center justify-between mb-2">
+                  <h2 class="text-xs font-bold">Perangkat IoT Utama</h2>
+                  <span class="text-[11px] text-[#2e546b] tabular-nums" id="cardActiveRatio">0/0</span>
+                </div>
+                <div id="dashboardQuickDevices" class="space-y-2"></div>
+              </article>
+
+              <!-- Penghematan Bulan Ini -->
+              <article class="aero-panel p-3.5 flex flex-col justify-between">
+                <div>
+                  <h2 class="text-xs font-bold mb-1">Penghematan Bulan Ini</h2>
+                  <div class="text-xl font-extrabold tabular-nums text-[#154f75]" id="savedRupiahValue">Rp 0</div>
+                  <div class="text-xs font-semibold text-[#2e546b] tabular-nums" id="savedKwhValue">0 kWh dihemat</div>
+                </div>
+                <!-- Glossy piggy bank + leaf SVG -->
+                <div class="my-2 flex justify-center">
+                  <svg width="78" height="62" viewBox="0 0 96 76" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="pigGlass" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#ffffff" />
+                        <stop offset="55%" stop-color="#a8e2ff" />
+                        <stop offset="100%" stop-color="#48a9e6" />
+                      </radialGradient>
+                    </defs>
+                    <ellipse cx="46" cy="42" rx="30" ry="22" fill="url(#pigGlass)" stroke="#1a6391" stroke-width="1.6" />
+                    <ellipse cx="76" cy="43" rx="7" ry="6" fill="#bdeaff" stroke="#1a6391" stroke-width="1.4" />
+                    <rect x="28" y="59" width="8" height="10" rx="3" fill="#7bcdf7" stroke="#1a6391" stroke-width="1.3" />
+                    <rect x="54" y="59" width="8" height="10" rx="3" fill="#7bcdf7" stroke="#1a6391" stroke-width="1.3" />
+                    <rect x="38" y="23" width="16" height="4" rx="2" fill="#175882" />
+                    <circle cx="62" cy="37" r="2.3" fill="#123f5c" />
+                    <path d="M56 54 C56 42, 67 36, 78 37 C78 49, 71 58, 60 58 C57.5 58, 56 56.5, 56 54 Z" fill="#63cf27" stroke="#246e10" stroke-width="1.3" />
+                  </svg>
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-semibold">
+                  <span class="flex items-center gap-1.5"><span class="led-orb led-green"></span>Penghematan</span>
+                  <span id="savedPctValue" class="tabular-nums text-[#2c7d10]">0%</span>
+                </div>
+              </article>
+
+              <!-- Efisiensi Daya -->
+              <article class="aero-panel p-3.5 flex flex-col justify-between">
+                <div>
+                  <h2 class="text-xs font-bold mb-1">Efisiensi Daya</h2>
+                  <div class="text-2xl font-extrabold tabular-nums mb-2" id="efficiencyValue">88%</div>
+                  <div class="aero-meter-track mb-2">
+                    <div id="efficiencyBar" class="aero-meter-fill" style="width: 88%;"></div>
+                  </div>
+                  <p class="text-[11px] text-[#2e546b]" id="efficiencyHint">Beban seimbang &amp; hemat.</p>
+                </div>
+                <div class="pt-2 border-t border-[#144c70]/15 flex items-center justify-between text-[11px] font-semibold">
+                  <span>Smart Saving</span>
+                  <span id="smartSavingStatus" class="text-[#2c7d10]">AKTIF</span>
+                </div>
+              </article>
+            </div>
+
+            <!-- 24h Interactive Chart + Remote Control Center -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+              <!-- 24h SVG Graph -->
+              <article class="aero-panel p-3.5 xl:col-span-7">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div>
+                    <h2 class="text-sm font-bold">Grafik Beban Listrik 24 Jam</h2>
+                    <p class="text-[11px] text-[#2e546b]">Arahkan kursor atau ketuk titik untuk membandingkan baseline vs hemat</p>
+                  </div>
+                  <div class="flex items-center gap-3 text-[11px] font-semibold">
+                    <span class="flex items-center gap-1"><span class="led-orb led-blue"></span>Baseline</span>
+                    <span class="flex items-center gap-1"><span class="led-orb led-green"></span>WattWize</span>
+                  </div>
+                </div>
+
+                <div class="relative">
+                  <svg id="chart24h" viewBox="0 0 640 245" class="w-full h-auto select-none" aria-label="Grafik konsumsi 24 jam"></svg>
+                  <div id="chartTooltip" class="hidden absolute z-20 aero-panel px-2.5 py-1.5 text-[11px] pointer-events-none tabular-nums"></div>
+                </div>
+              </article>
+
+              <!-- Remote IoT Control Center -->
+              <article class="aero-panel p-3.5 xl:col-span-5">
+                <div class="flex items-center justify-between mb-2.5">
+                  <h2 class="text-sm font-bold">Pusat Kontrol Remote IoT</h2>
+                  <button type="button" class="aero-pill px-2.5 py-1 text-[11px]" data-tab="remote">Semua Kontrol</button>
+                </div>
+                <div id="dashboardRemoteGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+              </article>
+            </div>
+
+            <!-- WattWize Intelligent Savings Analyzer -->
+            <article class="aero-panel p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2.5">
+                  <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+                    <circle cx="20" cy="17" r="11" fill="#ecffd4" stroke="#2d7c14" stroke-width="1.5" />
+                    <path d="M16 28 H24 L23 34 H17 Z" fill="#c7dce8" stroke="#18608f" stroke-width="1.3" />
+                    <path d="M15 20 C15 14, 20 11, 26 12 C26 18, 22 22, 17 22 Z" fill="#63cf27" />
+                  </svg>
+                  <div>
+                    <h2 class="text-sm font-bold">WattWize Intelligent Savings Analyzer</h2>
+                    <p class="text-[11px] text-[#2e546b]">Aturan otomatis untuk memangkas pemborosan listrik</p>
+                  </div>
+                </div>
+                <div class="aero-panel px-3 py-1.5 text-xs font-bold tabular-nums">
+                  Estimasi Hemat: <span id="analyzerEstKwh" class="text-[#2c7d10]">0 kWh/bln</span> ·
+                  <span id="analyzerEstRp" class="text-[#155a8a]">Rp 0</span>
+                </div>
+              </div>
+              <div id="analyzerRulesCompact" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+            </article>
+          </section>
+
+          <!-- VIEW: PERANGKAT IoT -->
+          <section id="view-devices" class="hidden space-y-3">
+            <div class="aero-panel p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold">Daftar Perangkat IoT</h2>
+                <p class="text-xs text-[#2e546b]">Kelola sakelar, status esensial Main Breaker, atau hapus perangkat kustom.</p>
+              </div>
+              <button type="button" id="devicesViewAddBtn" class="aero-pill aero-pill-green px-3.5 py-2 text-xs sm:text-sm">
+                + Tambah Perangkat
+              </button>
+            </div>
+            <div id="devicesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </section>
+
+          <!-- VIEW: KONTROL REMOTE -->
+          <section id="view-remote" class="hidden space-y-3">
+            <div class="aero-panel p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold">Kontrol Remote Real-Time</h2>
+                <p class="text-xs text-[#2e546b]">Atur suhu AC (16–30°C), mode Water Heater, beban Smart Plug, dan Main Breaker.</p>
+              </div>
+              <button type="button" id="cutNonEssentialBtn" class="aero-pill aero-pill-danger px-3.5 py-2 text-xs">
+                Putus Beban Non-Esensial
+              </button>
+            </div>
+            <div id="remoteFullContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </section>
+
+          <!-- VIEW: HEMAT ENERGI -->
+          <section id="view-savings" class="hidden space-y-3">
+            <div class="aero-panel p-3.5">
+              <h2 class="text-base font-bold mb-1">Aturan Otomatis Penghematan Listrik</h2>
+              <p class="text-xs text-[#2e546b] mb-3">Setiap aturan langsung memperbarui estimasi penghematan kWh &amp; Rupiah bulanan.</p>
+              <div id="analyzerRulesFull" class="space-y-2.5"></div>
+            </div>
+          </section>
+
+          <!-- VIEW: ANALITIK -->
+          <section id="view-analytics" class="hidden space-y-3">
+            <div class="aero-panel p-3.5">
+              <h2 class="text-base font-bold mb-1">Distribusi Beban Perangkat Aktif</h2>
+              <p class="text-xs text-[#2e546b] mb-3">Porsi daya (Watt) dan estimasi biaya harian jika menyala 6 jam/hari.</p>
+              <div id="analyticsBreakdown" class="space-y-2.5"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Perangkat IoT -->
+  <div id="addDeviceModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0a2c44]/45 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="aero-panel w-full max-w-md p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="addModalTitle" class="text-base font-bold">Tambah Perangkat IoT Baru</h3>
+        <button type="button" id="closeAddModalBtn" class="aero-pill px-2.5 py-1 text-xs">Batal</button>
+      </div>
+      <form id="addDeviceForm" class="space-y-3">
+        <div>
+          <label for="newDevName" class="block text-xs font-bold mb-1">Nama Perangkat</label>
+          <input id="newDevName" type="text" required maxlength="36" placeholder="Mis. Kulkas Dapur / Pompa Air" class="aero-input text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="newDevRoom" class="block text-xs font-bold mb-1">Ruangan</label>
+            <input id="newDevRoom" type="text" required maxlength="24" placeholder="Mis. Dapur" class="aero-input text-sm" />
+          </div>
+          <div>
+            <label for="newDevWatts" class="block text-xs font-bold mb-1">Daya Nominal (W)</label>
+            <input id="newDevWatts" type="number" required min="5" max="3500" step="5" value="180" class="aero-input text-sm tabular-nums" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+          <input id="newDevEssential" type="checkbox" class="rounded" />
+          <span>Perangkat esensial (tetap menyala saat Main Breaker memutus non-esensial)</span>
+        </label>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="submit" class="aero-pill aero-pill-green px-4 py-2 text-xs sm:text-sm">Simpan Perangkat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* PLN R-1/R-2 household reference tariff (Rp/kWh) */
+      const PLN_TARIFF = 1444.7;
+      const STORAGE_KEY = "wattwize_state_v1";
+
+      const BASELINE_24H_KW = [
+        0.92, 0.84, 0.78, 0.76, 0.82, 1.05,
+        1.48, 1.82, 1.64, 1.52, 1.68, 1.94,
+        2.12, 2.04, 1.88, 1.96, 2.24, 2.58,
+        2.92, 3.14, 2.86, 2.38, 1.72, 1.18
+      ];
+
+      function createDefaultState() {
+        return {
+          activeTab: "dashboard",
+          ecoMode: false,
+          scheduleEnabled: true,
+          peakAlertEnabled: true,
+          vaLimit: 2200,
+          liveRunning: true,
+          liveJitter: 0,
+          rules: [
+            {
+              id: "standby-cutoff",
+              title: "Auto Cut-Off Standby",
+              desc: "Putus daya hantu adaptor & hiburan setelah 20 menit idle.",
+              kwhPerMonth: 28,
+              enabled: true
+            },
+            {
+              id: "peak-notify",
+              title: "Peringatan Beban Puncak",
+              desc: "Beri sinyal saat pemakaian menembus 85% batas VA rumah.",
+              kwhPerMonth: 34,
+              enabled: true
+            },
+            {
+              id: "night-setback",
+              title: "Setback AC Malam Hari",
+              desc: "Naikkan target AC +2°C otomatis pukul 23:00–05:00.",
+              kwhPerMonth: 46,
+              enabled: true
+            }
+          ],
+          devices: [
+            {
+              id: "ac-living",
+              name: "AC Ruang Tamu",
+              room: "Ruang Tamu",
+              kind: "ac",
+              on: true,
+              essential: false,
+              baseWatts: 760,
+              tempC: 24,
+              custom: false
+            },
+            {
+              id: "water-heater",
+              name: "Water Heater",
+              room: "Kamar Mandi",
+              kind: "heater",
+              on: true,
+              essential: false,
+              baseWatts: 680,
+              heaterMode: "eco",
+              custom: false
+            },
+            {
+              id: "ev-charger",
+              name: "EV Charger",
+              room: "Garasi",
+              kind: "ev",
+              on: false,
+              essential: false,
+              baseWatts: 1350,
+              custom: false
+            },
+            {
+              id: "smart-plug-1",
+              name: "Smart Plug #1",
+              room: "Ruang Kerja",
+              kind: "plug",
+              on: true,
+              essential: true,
+              baseWatts: 260,
+              plugWatts: 260,
+              custom: false
+            },
+            {
+              id: "garden-lights",
+              name: "Lampu Taman",
+              room: "Teras",
+              kind: "light",
+              on: false,
+              essential: false,
+              baseWatts: 95,
+              custom: false
+            },
+            {
+              id: "main-breaker",
+              name: "Main Breaker",
+              room: "Panel MCB",
+              kind: "breaker",
+              on: true,
+              essential: true,
+              baseWatts: 0,
+              custom: false
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.devices) || !Array.isArray(parsed.rules)) {
+            return createDefaultState();
+          }
+          return Object.assign(createDefaultState(), parsed);
+        } catch (_err) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_err) {
+          /* Ignore storage quota or private-mode errors */
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const banner = document.getElementById("toastBanner");
+        const text = document.getElementById("toastMessage");
+        text.textContent = msg;
+        banner.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => banner.classList.add("hidden"), 3800);
+      }
+
+      function formatRupiah(num) {
+        return "Rp " + Math.round(num).toLocaleString("id-ID");
+      }
+
+      function isMainBreakerOn() {
+        const breaker = state.devices.find((d) => d.kind === "breaker");
+        return breaker ? breaker.on : true;
+      }
+
+      /* Calculate effective live Watts for a single device */
+      function computeDeviceWatts(dev) {
+        if (dev.kind === "breaker" || !dev.on) return 0;
+        if (!isMainBreakerOn() && !dev.essential) return 0;
+
+        let watts = dev.baseWatts;
+        if (dev.kind === "ac") {
+          const temp = typeof dev.tempC === "number" ? dev.tempC : 24;
+          watts = Math.max(260, 760 + (24 - temp) * 58);
+        } else if (dev.kind === "heater") {
+          watts = dev.heaterMode === "eco" ? 410 : 780;
+        } else if (dev.kind === "plug") {
+          watts = typeof dev.plugWatts === "number" ? dev.plugWatts : dev.baseWatts;
+        }
+
+        if (state.ecoMode && !dev.essential) {
+          watts *= 0.82;
+        }
+        return Math.round(watts);
+      }
+
+      /* Glossy inline SVG device icon by kind */
+      function deviceIconSvg(kind) {
+        if (kind === "ac") {
+          return `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
+            <rect x="3" y="6" width="26" height="13" rx="4" fill="#eef9ff" stroke="#18608f" stroke-width="1.5"/>
+            <line x1="7" y1="15" x2="25" y2="15" stroke="#2c9fe8" stroke-width="2" stroke-linecap="round"/>
+            <path d="M10 22 C9 25, 11 26, 10 28 M16 22 C15 25, 17 26, 16 28 M22 22 C21 25, 23 26, 22 28" fill="none" stroke="#22a5ec" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>`;
+        }
+        if (kind === "heater") {
+          return `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
+            <rect x="8" y="4" width="16" height="24" rx="5" fill="#eef9ff" stroke="#18608f" stroke-width="1.5"/>
+            <path d="M16 10 C19 15, 20 17, 20 19.5 A4 4 0 0 1 12 19.5 C12 17, 13 15, 16 10 Z" fill="#32b4f2"/>
+          </svg>`;
+        }
+        if (kind === "ev") {
+          return `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
+            <rect x="6" y="5" width="15" height="22" rx="4" fill="#e8f9ff" stroke="#18608f" stroke-width="1.5"/>
+            <path d="M14 10 L10 17 H14 L12.5 22 L17.5 15 H13.5 Z" fill="#4db828"/>
+            <path d="M21 12 H25 V22 C25 24, 27 24, 27 22 V14" fill="none" stroke="#18608f" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>`;
+        }
+        if (kind === "plug") {
+          return `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
+            <rect x="5" y="5" width="22" height="22" rx="6" fill="#eef9ff" stroke="#18608f" stroke-width="1.5"/>
+            <circle cx="16" cy="16" r="7" fill="#d4effc" stroke="#18608f" stroke-width="1.3"/>
+            <circle cx="13.5" cy="16" r="1.5" fill="#134e75"/>
+            <circle cx="18.5" cy="16" r="1.5" fill="#134e75"/>
+          </svg>`;
+        }
+        if (kind === "light") {
+          return `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
+            <circle cx="16" cy="13" r="8" fill="#fff4b8" stroke="#9e6b0b" stroke-width="1.4"/>
+            <rect x="12.5" y="21" width="7" height="5" rx="2" fill="#c7dce8" stroke="#18608f" stroke-width="1.3"/>
+          </svg>`;
+        }
+        if (kind === "breaker") {
+          return `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
+            <rect x="6" y="4" width="20" height="24" rx="4" fill="#e6f5ff" stroke="#18608f" stroke-width="1.5"/>
+            <path d="M17 9 L11.5 17 H16 L14.5 23 L21 15 H16.5 Z" fill="#1a88d8"/>
+          </svg>`;
+        }
+        return `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
+          <circle cx="16" cy="16" r="11" fill="#e8fbdf" stroke="#2d7c14" stroke-width="1.5"/>
+          <path d="M17 9 L12 17 H16 L15 23 L20.5 15 H16.5 Z" fill="#4db828"/>
+        </svg>`;
+      }
+
+      function computeTotals() {
+        const loadDevices = state.devices.filter((d) => d.kind !== "breaker");
+        const activeCount = loadDevices.filter((d) => computeDeviceWatts(d) > 0).length;
+        const baseWatts = loadDevices.reduce((sum, d) => sum + computeDeviceWatts(d), 0);
+        const jitterWatts = baseWatts > 0 ? Math.round(state.liveJitter) : 0;
+        const totalWatts = Math.max(0, baseWatts + jitterWatts);
+        const totalKw = totalWatts / 1000;
+
+        /* Estimated VA (power factor ~0.92) */
+        const totalVa = Math.round(totalWatts / 0.92);
+
+        const activeRulesKwh = state.rules
+          .filter((r) => r.enabled)
+          .reduce((sum, r) => sum + r.kwhPerMonth, 0);
+
+        const ac = state.devices.find((d) => d.kind === "ac");
+        const acBonusKwh = ac && ac.on && ac.tempC >= 24 ? (ac.tempC - 23) * 11 : 0;
+        const heater = state.devices.find((d) => d.kind === "heater");
+        const heaterBonusKwh = heater && heater.on && heater.heaterMode === "eco" ? 24 : 0;
+        const ecoBonusKwh = state.ecoMode ? 52 : 0;
+        const scheduleBonusKwh = state.scheduleEnabled ? 22 : 0;
+
+        const savedKwh = Math.round(
+          activeRulesKwh + acBonusKwh + heaterBonusKwh + ecoBonusKwh + scheduleBonusKwh
+        );
+        const savedRupiah = savedKwh * PLN_TARIFF;
+        const baselineMonthlyKwh = 520;
+        const savedPct = Math.min(48, Math.round((savedKwh / baselineMonthlyKwh) * 100));
+
+        let efficiency = 76 + Math.round(savedPct * 0.45);
+        if (totalVa > state.vaLimit * 0.85) efficiency -= 9;
+        if (!isMainBreakerOn()) efficiency = Math.min(99, efficiency + 4);
+        efficiency = Math.max(52, Math.min(99, efficiency));
+
+        return {
+          totalDevices: loadDevices.length,
+          activeCount,
+          totalWatts,
+          totalKw,
+          totalVa,
+          activeRulesKwh,
+          savedKwh,
+          savedRupiah,
+          savedPct,
+          efficiency
+        };
+      }
+
+      function setSwitchVisual(el, isOn) {
+        if (!el) return;
+        el.classList.toggle("is-on", Boolean(isOn));
+        el.setAttribute("aria-checked", Boolean(isOn) ? "true" : "false");
+      }
+
+      function toggleDevice(id) {
+        const dev = state.devices.find((d) => d.id === id);
+        if (!dev) return;
+        dev.on = !dev.on;
+        saveState();
+        if (dev.kind === "breaker") {
+          showToast(
+            dev.on
+              ? "Main Breaker aktif: semua perangkat kembali mendapat suplai."
+              : "Main Breaker memutus beban non-esensial."
+          );
+        }
+        renderAll();
+      }
+
+      function removeCustomDevice(id) {
+        state.devices = state.devices.filter((d) => d.id !== id);
+        saveState();
+        showToast("Perangkat kustom dihapus.");
+        renderAll();
+      }
+
+      function renderChart24h(totals) {
+        const svg = document.getElementById("chart24h");
+        const tooltip = document.getElementById("chartTooltip");
+        const factor = Math.max(0.56, 1 - totals.savedPct / 100);
+
+        const savedSeries = BASELINE_24H_KW.map((v, idx) => {
+          const nightExtra = state.scheduleEnabled && (idx >= 22 || idx <= 5) ? 0.93 : 1;
+          return Number((v * factor * nightExtra).toFixed(2));
+        });
+
+        const padL = 40;
+        const padR = 16;
+        const padT = 16;
+        const padB = 30;
+        const width = 640;
+        const height = 245;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+        const maxKw = 3.6;
+
+        const xAt = (i) => padL + (i / 23) * plotW;
+        const yAt = (v) => padT + plotH - Math.min(1, v / maxKw) * plotH;
+
+        function smoothPath(arr) {
+          return arr
+            .map((v, i) => {
+              const x = xAt(i);
+              const y = yAt(v);
+              if (i === 0) return `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+              const px = xAt(i - 1);
+              const py = yAt(arr[i - 1]);
+              const cx = ((px + x) / 2).toFixed(1);
+              return `C ${cx} ${py.toFixed(1)}, ${cx} ${y.toFixed(1)}, ${x.toFixed(1)} ${y.toFixed(1)}`;
+            })
+            .join(" ");
+        }
+
+        const baseLine = smoothPath(BASELINE_24H_KW);
+        const savedLine = smoothPath(savedSeries);
+        const savedArea = `${savedLine} L ${xAt(23).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+        let gridHtml = "";
+        [0, 1, 2, 3].forEach((tick) => {
+          const y = yAt(tick).toFixed(1);
+          gridHtml += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="rgba(18,74,110,0.14)" stroke-dasharray="3 3"/>`;
+          gridHtml += `<text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="10" fill="#2e546b" font-weight="600">${tick}</text>`;
+        });
+
+        [0, 4, 8, 12, 16, 20, 23].forEach((hr) => {
+          const x = xAt(hr).toFixed(1);
+          const lbl = String(hr).padStart(2, "0") + ":00";
+          gridHtml += `<text x="${x}" y="${height - 8}" text-anchor="middle" font-size="10" fill="#2e546b" font-weight="600">${lbl}</text>`;
+        });
+
+        let dotsHtml = "";
+        savedSeries.forEach((sv, i) => {
+          const cx = xAt(i).toFixed(1);
+          const cy = yAt(sv).toFixed(1);
+          dotsHtml += `<circle cx="${cx}" cy="${cy}" r="9" fill="transparent" class="chart-hit cursor-pointer" data-hour="${i}" data-base="${BASELINE_24H_KW[i]}" data-saved="${sv}" />`;
+          if (i % 3 === 0 || i === 19) {
+            dotsHtml += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="#ffffff" stroke="#47ad18" stroke-width="2.2" pointer-events="none" />`;
+          }
+        });
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="aquaAreaFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#44d47c" stop-opacity="0.48"/>
+              <stop offset="55%" stop-color="#38b6f2" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#38b6f2" stop-opacity="0.04"/>
+            </linearGradient>
+          </defs>
+          ${gridHtml}
+          <path d="${savedArea}" fill="url(#aquaAreaFill)" />
+          <path d="${baseLine}" fill="none" stroke="#1d8ad8" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.85" />
+          <path d="${savedLine}" fill="none" stroke="#45ad16" stroke-width="3" stroke-linecap="round" />
+          ${dotsHtml}
+        `;
+
+        svg.querySelectorAll(".chart-hit").forEach((dot) => {
+          const show = () => {
+            const hr = String(dot.dataset.hour).padStart(2, "0") + ":00";
+            const base = Number(dot.dataset.base).toFixed(2);
+            const saved = Number(dot.dataset.saved).toFixed(2);
+            const diff = Math.max(0, Number(dot.dataset.base) - Number(dot.dataset.saved)).toFixed(2);
+            tooltip.innerHTML = `<div class="font-bold">Pukul ${hr}</div>
+              <div>Baseline: <strong>${base} kW</strong></div>
+              <div>WattWize: <strong class="text-[#2c7d10]">${saved} kW</strong> (−${diff} kW)</div>`;
+            const pctLeft = (Number(dot.getAttribute("cx")) / width) * 100;
+            tooltip.style.left = Math.min(72, Math.max(4, pctLeft - 10)) + "%";
+            tooltip.style.top = "8px";
+            tooltip.classList.remove("hidden");
+          };
+          dot.addEventListener("mouseenter", show);
+          dot.addEventListener("click", show);
+        });
+      }
+
+      function buildRemoteControlsHtml(dev) {
+        const watts = computeDeviceWatts(dev);
+        const ledClass = watts > 0 ? "led-green" : dev.kind === "breaker" && dev.on ? "led-blue" : "led-off";
+
+        let extra = "";
+        if (dev.kind === "ac") {
+          extra = `<div class="mt-2.5 pt-2 border-t border-[#144c70]/12">
+            <div class="flex items-center justify-between text-[11px] font-semibold mb-1">
+              <span>Target Suhu AC</span>
+              <span class="tabular-nums font-bold text-[#166294]">${dev.tempC}°C</span>
+            </div>
+            <input type="range" min="16" max="30" value="${dev.tempC}" class="aero-range" data-ac-temp="${dev.id}" aria-label="Suhu AC Ruang Tamu" />
+          </div>`;
+        } else if (dev.kind === "heater") {
+          extra = `<div class="mt-2.5 pt-2 border-t border-[#144c70]/12 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold">Mode Pemanas</span>
+            <div class="flex gap-1">
+              <button type="button" class="aero-pill px-2.5 py-1 text-[11px] ${dev.heaterMode === "eco" ? "aero-pill-green" : ""}" data-heater-mode="eco">Eco</button>
+              <button type="button" class="aero-pill px-2.5 py-1 text-[11px] ${dev.heaterMode === "normal" ? "is-active" : ""}" data-heater-mode="normal">Normal</button>
+            </div>
+          </div>`;
+        } else if (dev.kind === "plug") {
+          extra = `<div class="mt-2.5 pt-2 border-t border-[#144c70]/12">
+            <div class="flex items-center justify-between text-[11px] font-semibold mb-1">
+              <span>Beban Smart Plug</span>
+              <span class="tabular-nums font-bold text-[#166294]">${dev.plugWatts} W</span>
+            </div>
+            <input type="range" min="40" max="600" step="10" value="${dev.plugWatts}" class="aero-range" data-plug-watts="${dev.id}" aria-label="Beban Smart Plug" />
+          </div>`;
+        } else if (dev.kind === "breaker") {
+          extra = `<div class="mt-2 text-[11px] text-[#2e546b]">
+            ${dev.on ? "Suplai penuh ke seluruh sirkuit." : "Non-esensial diputus; perangkat esensial tetap aman."}
+          </div>`;
+        }
+
+        return `<div class="aero-panel p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${deviceIconSvg(dev.kind)}
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold truncate flex items-center gap-1.5">
+                  <span class="led-orb ${ledClass}"></span>
+                  <span class="truncate">${dev.name}</span>
+                </div>
+                <div class="text-[11px] text-[#2e546b] tabular-nums">
+                  ${dev.room} · ${dev.kind === "breaker" ? (dev.on ? "ON" : "TRIP") : watts + " W"}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="aero-switch ${dev.on ? "is-on" : ""}" data-toggle-device="${dev.id}" role="switch" aria-checked="${dev.on}" aria-label="Sakelar ${dev.name}">
+              <span class="aero-switch-thumb"></span>
+            </button>
+          </div>
+          ${extra}
+        </div>`;
+      }
+
+      function wireDeviceControlEvents(rootEl) {
+        rootEl.querySelectorAll("[data-toggle-device]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleDevice(btn.dataset.toggleDevice));
+        });
+        rootEl.querySelectorAll("[data-ac-temp]").forEach((slider) => {
+          slider.addEventListener("input", () => {
+            const dev = state.devices.find((d) => d.id === slider.dataset.acTemp);
+            if (!dev) return;
+            dev.tempC = Number(slider.value);
+            saveState();
+            renderAll();
+          });
+        });
+        rootEl.querySelectorAll("[data-plug-watts]").forEach((slider) => {
+          slider.addEventListener("input", () => {
+            const dev = state.devices.find((d) => d.id === slider.dataset.plugWatts);
+            if (!dev) return;
+            dev.plugWatts = Number(slider.value);
+            saveState();
+            renderAll();
+          });
+        });
+        rootEl.querySelectorAll("[data-heater-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const dev = state.devices.find((d) => d.kind === "heater");
+            if (!dev) return;
+            dev.heaterMode = btn.dataset.heaterMode;
+            saveState();
+            renderAll();
+          });
+        });
+        rootEl.querySelectorAll("[data-remove-device]").forEach((btn) => {
+          btn.addEventListener("click", () => removeCustomDevice(btn.dataset.removeDevice));
+        });
+      }
+
+      function renderRules(container, compact) {
+        container.innerHTML = state.rules
+          .map(
+            (rule) => `<div class="aero-panel p-3 flex items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold">${rule.title}</div>
+                <div class="text-[11px] text-[#2e546b]">${rule.desc}</div>
+                <div class="mt-1 text-[11px] font-bold text-[#2c7d10] tabular-nums">
+                  +${rule.kwhPerMonth} kWh/bln (${formatRupiah(rule.kwhPerMonth * PLN_TARIFF)})
+                </div>
+              </div>
+              <button type="button" class="aero-switch is-eco ${rule.enabled ? "is-on" : ""}" data-toggle-rule="${rule.id}" role="switch" aria-checked="${rule.enabled}" aria-label="${rule.title}">
+                <span class="aero-switch-thumb"></span>
+              </button>
+            </div>`
+          )
+          .join("");
+
+        container.querySelectorAll("[data-toggle-rule]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const r = state.rules.find((item) => item.id === btn.dataset.toggleRule);
+            if (!r) return;
+            r.enabled = !r.enabled;
+            saveState();
+            renderAll();
+          });
+        });
+
+        if (compact) {
+          container.classList.toggle("grid-cols-1", true);
+        }
+      }
+
+      function renderAll() {
+        const totals = computeTotals();
+
+        /* Tabs */
+        document.querySelectorAll("[data-tab]").forEach((btn) => {
+          const isNav = Boolean(btn.closest("nav"));
+          if (isNav) btn.classList.toggle("is-active", btn.dataset.tab === state.activeTab);
+        });
+        ["dashboard", "devices", "remote", "savings", "analytics"].forEach((tab) => {
+          const view = document.getElementById("view-" + tab);
+          if (view) view.classList.toggle("hidden", state.activeTab !== tab);
+        });
+
+        /* Sidebar switches & VA meter */
+        setSwitchVisual(document.getElementById("ecoModeToggle"), state.ecoMode);
+        setSwitchVisual(document.getElementById("scheduleToggle"), state.scheduleEnabled);
+        setSwitchVisual(document.getElementById("peakAlertToggle"), state.peakAlertEnabled);
+        document.getElementById("vaLimitSelect").value = String(state.vaLimit);
+
+        document.getElementById("sidebarActiveCount").textContent =
+          `${totals.activeCount}/${totals.totalDevices} aktif`;
+        document.getElementById("cardActiveRatio").textContent =
+          `${totals.activeCount}/${totals.totalDevices}`;
+        document.getElementById("vaUsageLabel").textContent =
+          `${totals.totalVa} / ${state.vaLimit} VA`;
+
+        const vaPct = Math.min(100, Math.round((totals.totalVa / state.vaLimit) * 100));
+        document.getElementById("vaMeterFill").style.width = vaPct + "%";
+
+        const peakWarning = state.peakAlertEnabled && totals.totalVa > state.vaLimit * 0.85;
+        const statusLed = document.getElementById("statusLed");
+        const statusText = document.getElementById("statusText");
+        const loadBadge = document.getElementById("loadBadge");
+
+        statusLed.className = "led-orb " + (peakWarning ? "led-amber" : "led-green");
+        statusText.textContent = peakWarning ? "Puncak Beban" : "Online · Aman";
+        loadBadge.textContent = peakWarning ? "Tinggi" : "Normal";
+        loadBadge.className =
+          "aero-pill px-2 py-0.5 text-[10px] " +
+          (peakWarning ? "aero-pill-danger" : "aero-pill-green");
+
+        /* Gauge needle (-82 deg to +82 deg across 0..5 kW) */
+        const clampedKw = Math.min(5, Math.max(0, totals.totalKw));
+        const angleDeg = -82 + (clampedKw / 5) * 164;
+        document.getElementById("gaugeNeedleGroup").style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+        document.getElementById("liveKwValue").textContent = totals.totalKw.toFixed(2) + " kW";
+        document.getElementById("liveWattSub").textContent = `${totals.totalWatts} W · ~${totals.totalVa} VA`;
+
+        /* Savings & efficiency cards */
+        document.getElementById("savedRupiahValue").textContent = formatRupiah(totals.savedRupiah);
+        document.getElementById("savedKwhValue").textContent = `${totals.savedKwh} kWh dihemat`;
+        document.getElementById("savedPctValue").textContent = `${totals.savedPct}%`;
+        document.getElementById("efficiencyValue").textContent = `${totals.efficiency}%`;
+        document.getElementById("efficiencyBar").style.width = `${totals.efficiency}%`;
+        document.getElementById("efficiencyHint").textContent = peakWarning
+          ? "Mendekati batas VA — pertimbangkan matikan EV/AC."
+          : "Beban seimbang & hemat daya.";
+        document.getElementById("smartSavingStatus").textContent =
+          state.ecoMode || totals.activeRulesKwh > 0 ? "AKTIF" : "STANDBY";
+
+        document.getElementById("analyzerEstKwh").textContent = `${totals.savedKwh} kWh/bln`;
+        document.getElementById("analyzerEstRp").textContent = formatRupiah(totals.savedRupiah);
+
+        /* Dashboard quick devices */
+        const quickBox = document.getElementById("dashboardQuickDevices");
+        quickBox.innerHTML = state.devices
+          .slice(0, 4)
+          .map((dev) => {
+            const w = computeDeviceWatts(dev);
+            return `<div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${deviceIconSvg(dev.kind)}
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate">${dev.name}</div>
+                  <div class="text-[10px] text-[#2e546b] tabular-nums">${w} W</div>
+                </div>
+              </div>
+              <button type="button" class="aero-switch ${dev.on ? "is-on" : ""}" data-toggle-device="${dev.id}" role="switch" aria-checked="${dev.on}" aria-label="${dev.name}">
+                <span class="aero-switch-thumb"></span>
+              </button>
+            </div>`;
+          })
+          .join("");
+        wireDeviceControlEvents(quickBox);
+
+        /* Dashboard remote center (first 4 interactive devices) */
+        const dashRemote = document.getElementById("dashboardRemoteGrid");
+        const remotePick = ["ac-living", "smart-plug-1", "garden-lights", "water-heater"]
+          .map((id) => state.devices.find((d) => d.id === id))
+          .filter(Boolean);
+        dashRemote.innerHTML = remotePick.map(buildRemoteControlsHtml).join("");
+        wireDeviceControlEvents(dashRemote);
+
+        /* Full Remote view */
+        const remoteFull = document.getElementById("remoteFullContainer");
+        remoteFull.innerHTML = state.devices.map(buildRemoteControlsHtml).join("");
+        wireDeviceControlEvents(remoteFull);
+
+        /* Devices inventory view */
+        const devList = document.getElementById("devicesListContainer");
+        devList.innerHTML = state.devices
+          .map((dev) => {
+            const w = computeDeviceWatts(dev);
+            return `<div class="aero-panel p-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${deviceIconSvg(dev.kind)}
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">${dev.name}</div>
+                  <div class="text-xs text-[#2e546b] tabular-nums">
+                    ${dev.room} · ${w} W · ${dev.essential ? "Esensial" : "Non-esensial"}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                ${
+                  dev.custom
+                    ? `<button type="button" class="aero-pill aero-pill-danger px-2.5 py-1 text-[11px]" data-remove-device="${dev.id}">Hapus</button>`
+                    : ""
+                }
+                <button type="button" class="aero-switch ${dev.on ? "is-on" : ""}" data-toggle-device="${dev.id}" role="switch" aria-checked="${dev.on}" aria-label="${dev.name}">
+                  <span class="aero-switch-thumb"></span>
+                </button>
+              </div>
+            </div>`;
+          })
+          .join("");
+        wireDeviceControlEvents(devList);
+
+        /* Analyzer rules */
+        renderRules(document.getElementById("analyzerRulesCompact"), true);
+        renderRules(document.getElementById("analyzerRulesFull"), false);
+
+        /* Analytics breakdown */
+        const breakdown = document.getElementById("analyticsBreakdown");
+        const loadDevices = state.devices.filter((d) => d.kind !== "breaker");
+        const denom = Math.max(1, loadDevices.reduce((s, d) => s + computeDeviceWatts(d), 0));
+        breakdown.innerHTML = loadDevices
+          .map((dev) => {
+            const w = computeDeviceWatts(dev);
+            const pct = Math.round((w / denom) * 100);
+            const dailyRp = (w / 1000) * 6 * PLN_TARIFF;
+            return `<div class="aero-panel p-3">
+              <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                <span>${dev.name} (${dev.room})</span>
+                <span class="tabular-nums">${w} W (${pct}%) · ${formatRupiah(dailyRp)}/hari</span>
+              </div>
+              <div class="aero-meter-track">
+                <div class="aero-meter-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>`;
+          })
+          .join("");
+
+        /* Pause/Resume label */
+        document.getElementById("toggleLiveBtn").textContent = state.liveRunning
+          ? "Pause Live"
+          : "Resume Live";
+
+        renderChart24h(totals);
+      }
+
+      /* Wire navigation & sidebar events */
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("ecoModeToggle").addEventListener("click", () => {
+        state.ecoMode = !state.ecoMode;
+        saveState();
+        showToast(state.ecoMode ? "Eco-Mode Global aktif." : "Eco-Mode Global dimatikan.");
+        renderAll();
+      });
+
+      document.getElementById("scheduleToggle").addEventListener("click", () => {
+        state.scheduleEnabled = !state.scheduleEnabled;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("peakAlertToggle").addEventListener("click", () => {
+        state.peakAlertEnabled = !state.peakAlertEnabled;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("vaLimitSelect").addEventListener("change", (e) => {
+        state.vaLimit = Number(e.target.value);
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("toggleLiveBtn").addEventListener("click", () => {
+        state.liveRunning = !state.liveRunning;
+        if (!state.liveRunning) state.liveJitter = 0;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("resetDemoBtn").addEventListener("click", () => {
+        state = createDefaultState();
+        saveState();
+        showToast("Data demo WattWize dikembalikan ke awal.");
+        renderAll();
+      });
+
+      document.getElementById("cutNonEssentialBtn").addEventListener("click", () => {
+        const breaker = state.devices.find((d) => d.kind === "breaker");
+        if (breaker) breaker.on = false;
+        saveState();
+        showToast("Beban non-esensial diputus lewat Main Breaker.");
+        renderAll();
+      });
+
+      document.getElementById("toastClose").addEventListener("click", () => {
+        document.getElementById("toastBanner").classList.add("hidden");
+      });
+
+      /* Add device modal */
+      const modal = document.getElementById("addDeviceModal");
+      const openModal = () => modal.classList.remove("hidden");
+      const closeModal = () => modal.classList.add("hidden");
+
+      document.getElementById("openAddModalBtn").addEventListener("click", openModal);
+      document.getElementById("devicesViewAddBtn").addEventListener("click", openModal);
+      document.getElementById("closeAddModalBtn").addEventListener("click", closeModal);
+
+      document.getElementById("addDeviceForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("newDevName").value.trim();
+        const room = document.getElementById("newDevRoom").value.trim();
+        const watts = Math.max(5, Math.min(3500, Number(document.getElementById("newDevWatts").value) || 100));
+        const essential = document.getElementById("newDevEssential").checked;
+        if (!name || !room) return;
+
+        state.devices.push({
+          id: "custom-" + Date.now(),
+          name,
+          room,
+          kind: "custom",
+          on: true,
+          essential,
+          baseWatts: watts,
+          custom: true
+        });
+        saveState();
+        e.target.reset();
+        document.getElementById("newDevWatts").value = "180";
+        closeModal();
+        showToast(`Perangkat "${name}" (${watts} W) ditambahkan.`);
+        renderAll();
+      });
+
+      /* Gentle live load fluctuation */
+      setInterval(() => {
+        if (!state.liveRunning) return;
+        state.liveJitter = (Math.random() - 0.5) * 64;
+        renderAll();
+      }, 2200);
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
